@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class PlayerAiming : MonoBehaviour
 {
@@ -16,6 +17,8 @@ public class PlayerAiming : MonoBehaviour
 
 	//The real rotation of the camera without recoil
 	private Vector3 realRotation;
+	//The raw camera input (h,v)
+	private Vector2 wishLookRaw;
 
 	[Header("Aimpunch")]
 	[Tooltip("bigger number makes the response more damped, smaller is less damped, currently the system will overshoot, with larger damping values it won't")]
@@ -46,8 +49,8 @@ public class PlayerAiming : MonoBehaviour
 		DecayPunchAngle();
 
 		// Input
-		float xMovement = Input.GetAxisRaw("Mouse X") * horizontalSensitivity * sensitivityMultiplier;
-		float yMovement = -Input.GetAxisRaw("Mouse Y") * verticalSensitivity  * sensitivityMultiplier;
+		float xMovement = wishLookRaw.x * horizontalSensitivity * sensitivityMultiplier;
+		float yMovement = wishLookRaw.y * verticalSensitivity  * sensitivityMultiplier;
 
 		// Calculate real rotation from input
 		realRotation   = new Vector3(Mathf.Clamp(realRotation.x + yMovement, minYRotation, maxYRotation), realRotation.y + xMovement, realRotation.z);
@@ -93,5 +96,9 @@ public class PlayerAiming : MonoBehaviour
 			punchAngle    = Vector2.zero;
 			punchAngleVel = Vector2.zero;
 		}
+	}
+
+	public void OnLook(InputValue val) {
+		wishLookRaw = val.Get<Vector2>();
 	}
 }

@@ -1,4 +1,5 @@
 ﻿using UnityEngine;
+using UnityEngine.InputSystem;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine.Rendering;
@@ -62,6 +63,8 @@ namespace Fragsurf.Movement {
         private SurfController _controller = new SurfController ();
 
         private Rigidbody rb;
+
+        private InputAction jumpAction;
 
         private List<Collider> triggers = new List<Collider> ();
         private int numberOfTriggers = 0;
@@ -155,10 +158,12 @@ namespace Fragsurf.Movement {
 
             allowCrouch = crouchingEnabled;
 
+            jumpAction = InputSystem.actions.FindAction("Jump");
+
             rb.isKinematic = true;
             rb.useGravity = false;
-            rb.angularDrag = 0f;
-            rb.drag = 0f;
+            rb.angularDamping = 0f;
+            rb.linearDamping = 0f;
             rb.mass = weight;
 
 
@@ -263,38 +268,30 @@ namespace Fragsurf.Movement {
 
         }
         
-        private void UpdateTestBinds () {
+        public void OnReset () {
 
-            if (Input.GetKeyDown (KeyCode.Backspace))
-                ResetPosition ();
+            ResetPosition();
 
         }
 
         private void ResetPosition () {
-            
+
             moveData.velocity = Vector3.zero;
             moveData.origin = _startPosition;
 
         }
 
-        private void UpdateMoveData () {
-            
-            _moveData.verticalAxis = Input.GetAxisRaw ("Vertical");
-            _moveData.horizontalAxis = Input.GetAxisRaw ("Horizontal");
+        // TODO: Test
+        public void OnMove (InputValue val) {
 
-            _moveData.sprinting = Input.GetButton ("Sprint");
-            
-            if (Input.GetButtonDown ("Crouch"))
-                _moveData.crouching = true;
+            Vector2 moveRaw = val.Get<Vector2>();
+            _moveData.horizontalAxis = moveRaw.x;
+            _moveData.verticalAxis = moveRaw.y;
 
-            if (!Input.GetButton ("Crouch"))
-                _moveData.crouching = false;
-            
             bool moveLeft = _moveData.horizontalAxis < 0f;
             bool moveRight = _moveData.horizontalAxis > 0f;
             bool moveFwd = _moveData.verticalAxis > 0f;
             bool moveBack = _moveData.verticalAxis < 0f;
-            bool jump = Input.GetButton ("Jump");
 
             if (!moveLeft && !moveRight)
                 _moveData.sideMove = 0f;
@@ -309,12 +306,38 @@ namespace Fragsurf.Movement {
                 _moveData.forwardMove = moveConfig.acceleration;
             else if (moveBack)
                 _moveData.forwardMove = -moveConfig.acceleration;
-            
-            if (Input.GetButtonDown ("Jump"))
-                _moveData.wishJump = true;
 
-            if (!Input.GetButton ("Jump"))
-                _moveData.wishJump = false;
+        }
+
+        public void OnSprint (InputValue val) {
+
+            _moveData.sprinting = val.Get<float>() > 0.5f;
+
+        }
+
+        public void OnCrouch (InputValue val) {
+
+            _moveData.crouching = val.Get<float>() > 0.5f;
+
+        }
+
+        public void OnJump (InputValue val) {
+
+            _moveData.wishJump = val.Get<float>() > 0.5f;
+
+        }
+
+        private void UpdateMoveData () {
+            
+            if ( movementConfig.autoBhop == true ) {
+                if( jumpAction.WasCompletedThisFrame() ) {
+                    _moveData.wishJump = false;
+                }
+            } else {
+                if( jumpAction.WasPerformedThisFrame() ) {
+                    _moveData.wishJump = false;
+                }
+            }
             
             _moveData.viewAngles = _angles;
 
