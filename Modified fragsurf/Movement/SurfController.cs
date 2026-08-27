@@ -625,7 +625,7 @@ namespace Fragsurf.Movement {
             // Crouching input
             if (grounded)
                 crouchLerp = Mathf.Lerp (crouchLerp, wantsToCrouch ? 1f : 0f, _deltaTime * _surfer.moveData.crouchingSpeed);
-            else if (!grounded && !wantsToCrouch && crouchLerp < 0.95f)
+            else if (!grounded && !wantsToCrouch)
                 crouchLerp = 0f;
             else if (!grounded && wantsToCrouch)
                 crouchLerp = 1f;
